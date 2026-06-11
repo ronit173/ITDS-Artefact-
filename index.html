@@ -1,0 +1,1028 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>ITDS v2 — Information Threat Detection System</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Inter:wght@300;400;500;600;700&family=Oswald:wght@400;500;600;700&display=swap');
+
+:root {
+  --bg-0:#080b0f; --bg-1:#0d1117; --bg-2:#111820; --bg-3:#161f2c;
+  --border:#1e3048; --border-active:#2a4a6e;
+  --accent:#00d4ff; --accent-dim:#0098b8;
+  --amber:#f59e0b; --red:#ef4444; --green:#22c55e;
+  --orange:#f97316; --purple:#a855f7;
+  --text-primary:#e2eaf4; --text-secondary:#7a9ab8; --text-muted:#3d5a78;
+  --mono:'Share Tech Mono',monospace; --sans:'Inter',sans-serif; --display:'Oswald',sans-serif;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+html,body{background:var(--bg-0);color:var(--text-primary);font-family:var(--sans);font-size:13px;line-height:1.5;overflow-x:hidden;width:100%;}
+body::before{content:'';position:fixed;inset:0;background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,0.03) 2px,rgba(0,0,0,0.03) 4px);pointer-events:none;z-index:9999;}
+
+/* ── HEADER ── */
+#header{background:var(--bg-1);border-bottom:1px solid var(--border);padding:10px 14px;position:sticky;top:0;z-index:200;display:flex;flex-direction:column;gap:8px;}
+.header-row1{display:flex;align-items:center;justify-content:space-between;}
+.logo-block{display:flex;flex-direction:column;border-left:3px solid var(--accent);padding-left:10px;}
+.logo-title{font-family:var(--display);font-size:20px;font-weight:700;color:var(--accent);letter-spacing:4px;line-height:1;}
+.logo-sub{font-family:var(--mono);font-size:8px;color:var(--text-secondary);letter-spacing:1.5px;margin-top:2px;}
+.logo-version{font-family:var(--mono);font-size:8px;color:var(--accent-dim);letter-spacing:2px;}
+.clock-block{text-align:right;}
+.clock{font-family:var(--mono);font-size:14px;color:var(--accent);letter-spacing:2px;line-height:1;}
+.clock-label{font-family:var(--mono);font-size:8px;color:var(--text-muted);letter-spacing:1px;}
+.op-id{font-family:var(--mono);font-size:9px;color:var(--text-muted);letter-spacing:1px;padding-top:2px;}
+.header-row2{display:flex;flex-wrap:wrap;gap:6px;align-items:center;}
+.status-pill{display:flex;align-items:center;gap:5px;font-family:var(--mono);font-size:9px;color:var(--text-secondary);letter-spacing:1px;background:var(--bg-2);padding:3px 8px;border:1px solid var(--border);}
+.status-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0;}
+.dot-green{background:var(--green);box-shadow:0 0 6px var(--green);animation:pdot 2s infinite;}
+.dot-amber{background:var(--amber);box-shadow:0 0 6px var(--amber);animation:pamber 1.5s infinite;}
+.dot-red{background:var(--red);box-shadow:0 0 6px var(--red);animation:pred 1s infinite;}
+@keyframes pdot{0%,100%{opacity:1}50%{opacity:.4}}
+@keyframes pamber{0%,100%{opacity:1}50%{opacity:.3}}
+@keyframes pred{0%,100%{opacity:1}30%{opacity:.2}}
+
+/* ── PHASE NAV ── */
+#phase-nav{display:flex;background:var(--bg-0);border-bottom:1px solid var(--border);overflow-x:auto;-webkit-overflow-scrolling:touch;}
+.phase-tab{flex:1;min-width:100px;padding:10px 6px;text-align:center;cursor:pointer;border-bottom:2px solid transparent;transition:all .2s;background:transparent;}
+.phase-tab.active-detect{border-bottom-color:var(--accent);background:rgba(0,212,255,.05);}
+.phase-tab.active-destroy{border-bottom-color:var(--red);background:rgba(239,68,68,.05);}
+.phase-tab.active-dominate{border-bottom-color:var(--green);background:rgba(34,197,94,.05);}
+.phase-tab-label{font-family:var(--display);font-size:11px;font-weight:700;letter-spacing:3px;}
+.phase-tab-sub{font-family:var(--mono);font-size:8px;color:var(--text-muted);letter-spacing:1px;margin-top:2px;}
+.pt-detect .phase-tab-label{color:var(--accent);}
+.pt-destroy .phase-tab-label{color:var(--red);}
+.pt-dominate .phase-tab-label{color:var(--green);}
+
+/* ── PHASE SECTIONS ── */
+.phase-section{display:none;}
+.phase-section.visible{display:block;}
+
+/* ── BATTLESPACE BANNER ── */
+#battlespace-banner{padding:10px 14px;display:flex;align-items:center;justify-content:space-between;gap:10px;border-bottom:1px solid var(--border);}
+.bsb-state{display:flex;align-items:center;gap:10px;}
+.bsb-dot{width:14px;height:14px;border-radius:50%;flex-shrink:0;}
+.bsb-label{font-family:var(--display);font-size:16px;font-weight:700;letter-spacing:3px;}
+.bsb-sub{font-family:var(--mono);font-size:9px;color:var(--text-muted);letter-spacing:2px;margin-top:2px;}
+.bsb-index{text-align:right;}
+.bsb-index-val{font-family:var(--display);font-size:22px;font-weight:700;line-height:1;}
+.bsb-index-lbl{font-family:var(--mono);font-size:8px;color:var(--text-muted);letter-spacing:2px;}
+.state-green .bsb-dot{background:var(--green);box-shadow:0 0 10px var(--green);}
+.state-green .bsb-label{color:var(--green);}
+.state-green .bsb-index-val{color:var(--green);}
+.state-yellow .bsb-dot{background:var(--amber);box-shadow:0 0 10px var(--amber);}
+.state-yellow .bsb-label{color:var(--amber);}
+.state-yellow .bsb-index-val{color:var(--amber);}
+.state-red .bsb-dot{background:var(--red);box-shadow:0 0 10px var(--red);}
+.state-red .bsb-label{color:var(--red);}
+.state-red .bsb-index-val{color:var(--red);}
+
+/* ── LAYOUT ── */
+#main{display:flex;flex-direction:column;gap:1px;background:var(--border);width:100%;}
+.panel{background:var(--bg-1);padding:14px;width:100%;position:relative;overflow:hidden;}
+.panel::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,var(--accent-dim),transparent);opacity:0;transition:opacity .3s;}
+.panel:hover::before{opacity:1;}
+.panel-label{font-family:var(--mono);font-size:9px;color:var(--text-muted);letter-spacing:3px;text-transform:uppercase;margin-bottom:8px;display:flex;align-items:center;gap:8px;}
+.panel-label::after{content:'';flex:1;height:1px;background:var(--border);}
+.panel-title{font-family:var(--display);font-size:13px;font-weight:600;color:var(--text-primary);letter-spacing:2px;text-transform:uppercase;margin-bottom:12px;}
+
+/* phase accent lines */
+.panel-destroy::before{background:linear-gradient(90deg,transparent,rgba(239,68,68,.5),transparent)!important;opacity:1!important;}
+.panel-dominate::before{background:linear-gradient(90deg,transparent,rgba(34,197,94,.5),transparent)!important;opacity:1!important;}
+
+/* ── OVERVIEW CARDS ── */
+.threat-level-display{background:var(--bg-2);border:1px solid var(--border);padding:16px;text-align:center;margin-bottom:10px;}
+.tl-label{font-family:var(--mono);font-size:9px;color:var(--text-muted);letter-spacing:3px;margin-bottom:8px;}
+.tl-value{font-family:var(--display);font-size:36px;font-weight:700;letter-spacing:4px;line-height:1;}
+.tl-high{color:var(--red);text-shadow:0 0 20px rgba(239,68,68,.4);}
+.tl-moderate{color:var(--amber);text-shadow:0 0 20px rgba(245,158,11,.4);}
+.tl-low{color:var(--green);text-shadow:0 0 20px rgba(34,197,94,.4);}
+.tl-critical{color:#ff0000;text-shadow:0 0 30px rgba(255,0,0,.6);animation:bcrit .8s infinite;}
+@keyframes bcrit{0%,100%{opacity:1}50%{opacity:.6}}
+.tl-sublabel{font-family:var(--mono);font-size:9px;color:var(--text-secondary);letter-spacing:1px;margin-top:6px;}
+.metric-cards{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:10px;}
+.metric-card{background:var(--bg-2);border:1px solid var(--border);padding:10px 6px;text-align:center;}
+.mc-value{font-family:var(--display);font-size:20px;font-weight:700;color:var(--accent);line-height:1;}
+.mc-label{font-family:var(--mono);font-size:8px;color:var(--text-muted);letter-spacing:1px;margin-top:4px;line-height:1.3;}
+.conf-bar-wrap{background:var(--bg-2);border:1px solid var(--border);padding:10px;margin-bottom:10px;}
+.conf-title{font-family:var(--mono);font-size:9px;color:var(--text-secondary);letter-spacing:2px;margin-bottom:8px;}
+.conf-bar-outer{background:var(--bg-0);height:8px;border:1px solid var(--border);overflow:hidden;}
+.conf-bar-inner{height:100%;background:linear-gradient(90deg,var(--accent-dim),var(--accent));transition:width 1s ease;}
+.conf-value{font-family:var(--mono);font-size:11px;color:var(--accent);text-align:right;margin-top:4px;}
+.alert-feed{background:var(--bg-2);border:1px solid var(--border);padding:10px;}
+.alert-item{display:flex;flex-wrap:wrap;gap:6px;padding:6px 0;border-bottom:1px solid var(--border);align-items:flex-start;}
+.alert-item:last-child{border-bottom:none;}
+.alert-time{font-family:var(--mono);font-size:9px;color:var(--text-muted);white-space:nowrap;padding-top:2px;}
+.alert-badge{font-family:var(--mono);font-size:8px;padding:2px 6px;letter-spacing:1px;white-space:nowrap;flex-shrink:0;}
+.badge-red{background:rgba(239,68,68,.15);color:var(--red);border:1px solid rgba(239,68,68,.3);}
+.badge-amber{background:rgba(245,158,11,.1);color:var(--amber);border:1px solid rgba(245,158,11,.3);}
+.badge-blue{background:rgba(0,212,255,.08);color:var(--accent);border:1px solid rgba(0,212,255,.2);}
+.badge-green{background:rgba(34,197,94,.1);color:var(--green);border:1px solid rgba(34,197,94,.3);}
+.alert-text{font-size:11px;color:var(--text-secondary);line-height:1.4;flex:1;min-width:0;}
+
+/* ── NARRATIVE CARDS ── */
+.narrative-item{background:var(--bg-2);border:1px solid var(--border);border-left:3px solid var(--border);padding:10px 12px;margin-bottom:8px;}
+.narrative-item.threat-high{border-left-color:var(--red);}
+.narrative-item.threat-moderate{border-left-color:var(--amber);}
+.narrative-item.threat-low{border-left-color:var(--green);}
+.narr-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;}
+.narr-name{font-family:var(--display);font-size:13px;font-weight:600;letter-spacing:1px;}
+.narr-score{font-family:var(--mono);font-size:12px;font-weight:700;}
+.narr-desc{font-size:10px;color:var(--text-muted);font-family:var(--mono);letter-spacing:.5px;margin-bottom:6px;line-height:1.4;}
+.narr-tags{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:6px;}
+.narr-tag{font-family:var(--mono);font-size:8px;padding:2px 6px;letter-spacing:1px;}
+.tag-type{background:rgba(168,85,247,.1);color:var(--purple);border:1px solid rgba(168,85,247,.3);}
+.tag-conf{background:rgba(0,212,255,.08);color:var(--accent);border:1px solid rgba(0,212,255,.2);}
+.narr-meta{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:7px;}
+.narr-stat{font-family:var(--mono);font-size:9px;color:var(--text-muted);letter-spacing:1px;}
+.narr-stat span{color:var(--text-secondary);}
+.bar-track{background:var(--bg-0);height:5px;border-radius:2px;overflow:hidden;}
+.bar-fill{height:100%;border-radius:2px;transition:width 1.5s ease;}
+.bar-red{background:linear-gradient(90deg,#991b1b,var(--red));}
+.bar-amber{background:linear-gradient(90deg,#92400e,var(--amber));}
+.bar-green{background:linear-gradient(90deg,#14532d,var(--green));}
+.bar-blue{background:linear-gradient(90deg,#0e4a7a,var(--accent));}
+.bar-purple{background:linear-gradient(90deg,#581c87,var(--purple));}
+
+/* ── NETWORK ── */
+#network-canvas{width:100%;display:block;background:var(--bg-2);border:1px solid var(--border);touch-action:none;}
+.legend-row{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0;}
+.legend-item{display:flex;align-items:center;gap:5px;font-family:var(--mono);font-size:9px;color:var(--text-muted);letter-spacing:1px;}
+.legend-dot{width:8px;height:8px;border-radius:50%;}
+.node-info-panel{background:var(--bg-2);border:1px solid var(--border-active);padding:10px;margin-top:8px;font-family:var(--mono);font-size:11px;display:none;}
+.node-info-panel.visible{display:block;}
+.nip-title{font-size:12px;color:var(--accent);letter-spacing:2px;margin-bottom:6px;}
+.nip-row{display:flex;justify-content:space-between;margin-bottom:4px;color:var(--text-muted);}
+.nip-row span{color:var(--text-secondary);}
+
+/* ── SENTIMENT ── */
+.sentiment-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;margin-bottom:10px;}
+.sent-card{background:var(--bg-2);border:1px solid var(--border);padding:8px 4px;text-align:center;}
+.sent-pct{font-family:var(--display);font-size:18px;font-weight:700;line-height:1;}
+.sent-lbl{font-family:var(--mono);font-size:7px;color:var(--text-muted);letter-spacing:.5px;margin-top:4px;line-height:1.3;}
+.sent-supportive{color:var(--green);}
+.sent-neutral{color:var(--accent);}
+.sent-adversarial{color:var(--red);}
+.sent-panic{color:var(--orange);}
+.sent-confusion{color:var(--purple);}
+#sent-canvas{width:100%;display:block;background:var(--bg-2);border:1px solid var(--border);}
+
+/* ── GEO ── */
+#geo-canvas{width:100%;display:block;background:var(--bg-2);border:1px solid var(--border);margin-bottom:8px;}
+.geo-legend{background:var(--bg-2);border:1px solid var(--border);padding:8px 10px;margin-bottom:8px;}
+.geo-legend-title{font-family:var(--mono);font-size:9px;color:var(--text-muted);letter-spacing:2px;margin-bottom:6px;}
+.geo-legend-item{display:flex;align-items:center;gap:8px;margin-bottom:5px;}
+.geo-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0;}
+.geo-item-text{font-size:11px;color:var(--text-secondary);}
+.geo-item-count{font-family:var(--mono);font-size:11px;color:var(--accent);margin-left:auto;}
+.hotspot-list{background:var(--bg-2);border:1px solid var(--border);padding:8px 10px;}
+.hotspot-item{display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid var(--border);}
+.hotspot-item:last-child{border-bottom:none;}
+.hotspot-name{font-size:11px;color:var(--text-secondary);}
+.hotspot-index{font-family:var(--mono);font-size:11px;letter-spacing:1px;}
+
+/* ── MEDIA VERIFY ── */
+.verify-item-header{background:var(--bg-2);border:1px solid var(--border);padding:8px 10px;margin-bottom:8px;}
+.vi-type{font-family:var(--mono);font-size:9px;color:var(--accent);letter-spacing:2px;margin-bottom:3px;}
+.vi-name{font-size:12px;color:var(--text-primary);font-weight:500;line-height:1.4;}
+.vi-source{font-family:var(--mono);font-size:9px;color:var(--text-muted);margin-top:3px;}
+.verify-scores{display:flex;flex-direction:column;gap:7px;}
+.vs-row{display:flex;align-items:center;gap:8px;}
+.vs-label{font-family:var(--mono);font-size:9px;color:var(--text-muted);letter-spacing:1px;width:90px;flex-shrink:0;}
+.vs-bar-outer{flex:1;background:var(--bg-0);height:7px;border:1px solid var(--border);overflow:hidden;}
+.vs-bar-fill{height:100%;transition:width 1.5s ease;}
+.vs-value{font-family:var(--mono);font-size:11px;width:38px;text-align:right;flex-shrink:0;}
+.verdict-badge{font-family:var(--mono);font-size:9px;padding:5px 10px;letter-spacing:2px;text-align:center;margin-top:10px;display:block;}
+
+/* ── INTEL PRIORITIES ── */
+.intel-card{background:var(--bg-2);border:1px solid var(--border);padding:10px;}
+.ic-title{font-family:var(--mono);font-size:9px;color:var(--text-muted);letter-spacing:2px;margin-bottom:10px;}
+.priority-item{display:flex;gap:8px;align-items:flex-start;margin-bottom:8px;padding-bottom:8px;border-bottom:1px solid var(--border);}
+.priority-item:last-child{margin-bottom:0;padding-bottom:0;border-bottom:none;}
+.pri-rank{font-family:var(--mono);font-size:12px;color:var(--accent);width:22px;flex-shrink:0;}
+.pri-text{font-size:11px;color:var(--text-secondary);line-height:1.5;flex:1;}
+.pri-badge{font-family:var(--mono);font-size:8px;padding:2px 6px;flex-shrink:0;}
+
+/* ── PHASE 1 COMMANDER ── */
+.exec-summary{background:var(--bg-2);border:1px solid var(--border-active);padding:14px;}
+.exec-summary::before{content:'// CLASSIFIED — COMMANDER EYES ONLY';font-family:var(--mono);font-size:8px;color:var(--text-muted);letter-spacing:2px;display:block;margin-bottom:10px;}
+.exec-grid{display:flex;flex-direction:column;gap:8px;margin-bottom:12px;}
+.exec-block{background:var(--bg-0);border:1px solid var(--border);padding:10px;}
+.eb-label{font-family:var(--mono);font-size:9px;color:var(--text-muted);letter-spacing:2px;margin-bottom:5px;}
+.eb-value{font-size:12px;color:var(--text-secondary);line-height:1.5;}
+.actions-list{display:flex;flex-direction:column;gap:5px;}
+.action-item{background:var(--bg-0);border:1px solid var(--border);border-left:2px solid var(--accent);padding:7px 10px;font-size:11px;color:var(--text-secondary);display:flex;align-items:flex-start;gap:8px;}
+.action-num{font-family:var(--mono);font-size:9px;color:var(--accent);letter-spacing:1px;flex-shrink:0;padding-top:1px;}
+.exec-footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px;margin-top:10px;padding-top:8px;border-top:1px solid var(--border);}
+.ef-stamp{font-family:var(--mono);font-size:9px;color:var(--text-muted);letter-spacing:2px;}
+.ef-id{font-family:var(--mono);font-size:9px;color:var(--accent-dim);letter-spacing:1px;}
+
+/* ══════════════════════════════════════
+   PHASE 2 — DESTROY
+══════════════════════════════════════ */
+
+/* COA Cards */
+.coa-grid{display:flex;flex-direction:column;gap:8px;}
+.coa-card{background:var(--bg-2);border:1px solid var(--border);border-left:3px solid var(--red);padding:12px;}
+.coa-header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px;}
+.coa-threat-name{font-family:var(--display);font-size:13px;font-weight:600;color:var(--text-primary);letter-spacing:1px;}
+.coa-priority{font-family:var(--mono);font-size:9px;padding:2px 7px;letter-spacing:2px;}
+.pri-immediate{background:rgba(239,68,68,.15);color:var(--red);border:1px solid rgba(239,68,68,.4);}
+.pri-high{background:rgba(245,158,11,.1);color:var(--amber);border:1px solid rgba(245,158,11,.3);}
+.pri-routine{background:rgba(0,212,255,.08);color:var(--accent);border:1px solid rgba(0,212,255,.2);}
+.coa-threat-type{font-family:var(--mono);font-size:9px;color:var(--purple);letter-spacing:1px;margin-bottom:8px;}
+.coa-actions{display:flex;flex-direction:column;gap:4px;margin-bottom:8px;}
+.coa-action{display:flex;align-items:flex-start;gap:8px;padding:5px 8px;background:var(--bg-0);border:1px solid var(--border);}
+.coa-check{font-size:10px;color:var(--green);flex-shrink:0;padding-top:1px;}
+.coa-action-text{font-size:11px;color:var(--text-secondary);line-height:1.4;}
+.coa-footer{display:flex;justify-content:space-between;align-items:center;}
+.coa-conf{font-family:var(--mono);font-size:9px;color:var(--text-muted);letter-spacing:1px;}
+.coa-conf span{color:var(--accent);}
+.coa-btn{font-family:var(--mono);font-size:9px;padding:4px 12px;background:rgba(239,68,68,.1);color:var(--red);border:1px solid rgba(239,68,68,.4);cursor:pointer;letter-spacing:2px;transition:all .2s;}
+.coa-btn:hover{background:rgba(239,68,68,.25);}
+.coa-btn.activated{background:rgba(34,197,94,.1);color:var(--green);border-color:rgba(34,197,94,.4);}
+
+/* Counter Narrative Generator */
+.cn-pair{background:var(--bg-2);border:1px solid var(--border);padding:12px;margin-bottom:8px;}
+.cn-label{font-family:var(--mono);font-size:9px;letter-spacing:2px;margin-bottom:5px;}
+.cn-hostile-lbl{color:var(--red);}
+.cn-friendly-lbl{color:var(--green);}
+.cn-text{font-size:12px;color:var(--text-secondary);line-height:1.5;padding:8px 10px;background:var(--bg-0);border:1px solid var(--border);border-left:2px solid var(--border);}
+.cn-hostile .cn-text{border-left-color:var(--red);}
+.cn-friendly .cn-text{border-left-color:var(--green);}
+.cn-arrow{text-align:center;font-family:var(--mono);font-size:10px;color:var(--accent);padding:4px 0;letter-spacing:2px;}
+
+/* Effect Estimation */
+.effect-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin-bottom:8px;}
+.effect-card{background:var(--bg-2);border:1px solid var(--border);padding:10px;}
+.ec-label{font-family:var(--mono);font-size:8px;color:var(--text-muted);letter-spacing:1px;margin-bottom:6px;line-height:1.4;}
+.ec-value{font-family:var(--display);font-size:20px;font-weight:700;line-height:1;}
+.ec-positive{color:var(--green);}
+.ec-negative{color:var(--red);}
+.ec-bar{margin-top:6px;}
+
+/* ══════════════════════════════════════
+   PHASE 3 — DOMINATE
+══════════════════════════════════════ */
+
+/* Dominance Gauge */
+.dominance-gauge-wrap{background:var(--bg-2);border:1px solid var(--border);padding:16px;margin-bottom:10px;text-align:center;}
+.dg-title{font-family:var(--mono);font-size:9px;color:var(--text-muted);letter-spacing:3px;margin-bottom:12px;}
+#dominance-canvas{display:block;margin:0 auto;}
+.dg-value{font-family:var(--display);font-size:42px;font-weight:700;color:var(--green);line-height:1;margin-top:8px;}
+.dg-status{font-family:var(--mono);font-size:10px;color:var(--green);letter-spacing:3px;margin-top:4px;}
+
+/* Influence bars */
+.influence-bars{background:var(--bg-2);border:1px solid var(--border);padding:12px;margin-bottom:8px;}
+.ib-row{margin-bottom:10px;}
+.ib-header{display:flex;justify-content:space-between;margin-bottom:5px;}
+.ib-label{font-family:var(--mono);font-size:9px;letter-spacing:1px;color:var(--text-muted);}
+.ib-value{font-family:var(--mono);font-size:10px;}
+.ib-track{background:var(--bg-0);height:10px;border:1px solid var(--border);overflow:hidden;position:relative;}
+.ib-fill{height:100%;transition:width 1.5s ease;}
+.ib-friendly{background:linear-gradient(90deg,#14532d,var(--green));}
+.ib-hostile{background:linear-gradient(90deg,#991b1b,var(--red));}
+.ib-neutral{background:linear-gradient(90deg,#0e4a7a,var(--accent));}
+
+/* Effects Assessment */
+.effects-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin-bottom:8px;}
+.eff-card{background:var(--bg-2);border:1px solid var(--border);padding:10px;}
+.eff-label{font-family:var(--mono);font-size:8px;color:var(--text-muted);letter-spacing:1px;margin-bottom:6px;line-height:1.4;}
+.eff-value{font-family:var(--display);font-size:20px;font-weight:700;line-height:1;}
+.eff-trend{font-family:var(--mono);font-size:9px;margin-top:4px;}
+.trend-up{color:var(--green);}
+.trend-dn{color:var(--red);}
+
+/* Timeline chart */
+#effects-canvas{width:100%;display:block;background:var(--bg-2);border:1px solid var(--border);margin-bottom:8px;}
+
+/* Public Confidence */
+.pci-block{background:var(--bg-2);border:1px solid var(--border);padding:12px;margin-bottom:8px;}
+.pci-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;}
+.pci-title{font-family:var(--mono);font-size:9px;color:var(--text-muted);letter-spacing:2px;}
+.pci-val{font-family:var(--display);font-size:24px;font-weight:700;color:var(--accent);}
+.pci-bar-outer{background:var(--bg-0);height:12px;border:1px solid var(--border);overflow:hidden;position:relative;}
+.pci-bar-fill{height:100%;background:linear-gradient(90deg,var(--accent-dim),var(--accent));transition:width 1.5s ease;}
+.pci-segments{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px;}
+.pci-seg{background:var(--bg-0);border:1px solid var(--border);padding:6px 8px;text-align:center;}
+.pci-seg-val{font-family:var(--display);font-size:16px;font-weight:700;}
+.pci-seg-lbl{font-family:var(--mono);font-size:8px;color:var(--text-muted);letter-spacing:1px;margin-top:3px;}
+
+/* Commander Decision Panel */
+.cdp-block{background:var(--bg-2);border:1px solid var(--green);padding:14px;position:relative;}
+.cdp-block::before{content:'// COMMANDER DECISION SUPPORT — OPERATIONAL USE ONLY';font-family:var(--mono);font-size:8px;color:rgba(34,197,94,.5);letter-spacing:2px;display:block;margin-bottom:10px;}
+.cdp-situation{background:var(--bg-0);border:1px solid var(--border);padding:10px;margin-bottom:8px;}
+.cdp-field{margin-bottom:8px;padding-bottom:8px;border-bottom:1px solid var(--border);}
+.cdp-field:last-child{margin-bottom:0;padding-bottom:0;border-bottom:none;}
+.cdp-field-label{font-family:var(--mono);font-size:9px;color:var(--text-muted);letter-spacing:2px;margin-bottom:4px;}
+.cdp-field-value{font-size:12px;color:var(--text-primary);line-height:1.5;}
+.cdp-risk-high{color:var(--red);}
+.cdp-risk-mod{color:var(--amber);}
+.cdp-outcome{background:rgba(34,197,94,.05);border:1px solid rgba(34,197,94,.3);padding:10px;}
+.cdp-outcome-label{font-family:var(--mono);font-size:9px;color:var(--green);letter-spacing:2px;margin-bottom:4px;}
+.cdp-outcome-text{font-size:12px;color:var(--text-secondary);line-height:1.5;}
+.cdp-priority-block{display:flex;align-items:center;gap:10px;margin-top:10px;padding-top:10px;border-top:1px solid var(--border);}
+.cdp-pri-label{font-family:var(--mono);font-size:9px;color:var(--text-muted);letter-spacing:2px;}
+.cdp-pri-val{font-family:var(--display);font-size:16px;font-weight:700;letter-spacing:3px;}
+.cdp-pri-immediate{color:var(--red);}
+.cdp-pri-high{color:var(--amber);}
+.cdp-pri-watch{color:var(--accent);}
+
+/* ── TICKER ── */
+#ticker-bar{background:var(--bg-0);border-top:1px solid var(--border);height:26px;overflow:hidden;display:flex;align-items:center;position:sticky;bottom:0;z-index:100;}
+.ticker-tag{background:var(--accent);color:var(--bg-0);font-family:var(--mono);font-size:9px;padding:0 10px;height:100%;display:flex;align-items:center;letter-spacing:2px;font-weight:700;flex-shrink:0;}
+.ticker-scroll{flex:1;overflow:hidden;}
+.ticker-inner{display:flex;white-space:nowrap;animation:ticker-move 70s linear infinite;font-family:var(--mono);font-size:9px;color:var(--text-secondary);letter-spacing:1px;}
+.ticker-item{padding:0 20px;border-right:1px solid var(--border);}
+.ticker-item .hi{color:var(--red);}
+.ticker-item .lo{color:var(--green);}
+.ticker-item .md{color:var(--amber);}
+@keyframes ticker-move{0%{transform:translateX(0)}100%{transform:translateX(-50%)}}
+
+/* ── DESKTOP GRID ── */
+@media(min-width:900px){
+  #main{display:grid;grid-template-columns:260px 1fr 1fr 240px;grid-template-rows:auto auto auto;}
+  #panel-overview{grid-column:1;grid-row:1/3;}
+  #panel-narrative{grid-column:2;grid-row:1;}
+  #panel-network{grid-column:3;grid-row:1/3;}
+  #panel-geo{grid-column:4;grid-row:1/3;}
+  #panel-sentiment{grid-column:2;grid-row:2;}
+  #panel-media{grid-column:1;grid-row:3;}
+  #panel-commander-p1{grid-column:2/4;grid-row:3;}
+  #panel-intel{grid-column:4;grid-row:3;}
+  .exec-grid{flex-direction:row;}
+  .actions-list{display:grid;grid-template-columns:1fr 1fr;}
+  #main-destroy{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto auto;}
+  #panel-coa{grid-column:1;grid-row:1/3;}
+  #panel-cn{grid-column:2;grid-row:1;}
+  #panel-effects{grid-column:2;grid-row:2;}
+  #main-dominate{display:grid;grid-template-columns:260px 1fr 240px;grid-template-rows:auto auto;}
+  #panel-dominance{grid-column:1;grid-row:1/3;}
+  #panel-cdp{grid-column:2;grid-row:1/3;}
+  #panel-effects-assess{grid-column:3;grid-row:1;}
+  #panel-pci{grid-column:3;grid-row:2;}
+  .effect-grid{grid-template-columns:repeat(2,1fr);}
+  .effects-grid{grid-template-columns:repeat(2,1fr);}
+}
+::-webkit-scrollbar{width:4px;background:var(--bg-0);}
+::-webkit-scrollbar-thumb{background:var(--border-active);}
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header id="header">
+  <div class="header-row1">
+    <div class="logo-block">
+      <div class="logo-title">ITDS</div>
+      <div class="logo-sub">Information Threat Detection System</div>
+      <div class="logo-version">v2.0 // DETECT → DESTROY → DOMINATE</div>
+    </div>
+    <div class="clock-block">
+      <div class="clock-label">ZULU TIME</div>
+      <div class="clock" id="clock">--:--:--Z</div>
+      <div class="op-id" id="session-id">OPS//ITDS-000000</div>
+    </div>
+  </div>
+  <div class="header-row2">
+    <div class="status-pill"><div class="status-dot dot-green"></div>SYSTEM ONLINE</div>
+    <div class="status-pill"><div class="status-dot dot-green"></div>MONITOR ACTIVE</div>
+    <div class="status-pill"><div class="status-dot dot-amber" id="env-dot"></div>ENV: <span id="env-status" style="color:var(--amber);margin-left:3px;">ELEVATED</span></div>
+    <div class="status-pill"><div class="status-dot dot-green"></div>OPS CYCLE: <span id="ops-cycle" style="color:var(--green);margin-left:3px;">ACTIVE</span></div>
+  </div>
+</header>
+
+<!-- BATTLESPACE BANNER -->
+<div id="battlespace-banner">
+  <div class="bsb-state state-yellow" id="bsb-state">
+    <div class="bsb-dot"></div>
+    <div>
+      <div class="bsb-label" id="bsb-label">CONTESTED</div>
+      <div class="bsb-sub">INFORMATION BATTLESPACE STATUS</div>
+    </div>
+  </div>
+  <div class="bsb-index">
+    <div class="bsb-index-val state-yellow" id="bsb-idi" style="color:var(--amber)">IDI: 47</div>
+    <div class="bsb-index-lbl">INFO DOMINANCE INDEX</div>
+  </div>
+</div>
+
+<!-- PHASE NAV -->
+<nav id="phase-nav">
+  <div class="phase-tab pt-detect active-detect" onclick="showPhase('detect',this)">
+    <div class="phase-tab-label">DETECT</div>
+    <div class="phase-tab-sub">PHASE 1 — AWARENESS</div>
+  </div>
+  <div class="phase-tab pt-destroy" onclick="showPhase('destroy',this)">
+    <div class="phase-tab-label">DESTROY</div>
+    <div class="phase-tab-sub">PHASE 2 — COUNTER-OPS</div>
+  </div>
+  <div class="phase-tab pt-dominate" onclick="showPhase('dominate',this)">
+    <div class="phase-tab-label">DOMINATE</div>
+    <div class="phase-tab-sub">PHASE 3 — DOMINANCE</div>
+  </div>
+</nav>
+
+<!-- ═══════════════════ PHASE 1: DETECT ═══════════════════ -->
+<div class="phase-section visible" id="phase-detect">
+<div id="main">
+
+  <div class="panel" id="panel-overview">
+    <div class="panel-label">MOD 1 — INFO ENV</div>
+    <div class="panel-title">INFORMATION ENVIRONMENT OVERVIEW</div>
+    <div class="threat-level-display">
+      <div class="tl-label">CURRENT THREAT LEVEL</div>
+      <div class="tl-value tl-high" id="threat-level-val">HIGH</div>
+      <div class="tl-sublabel" id="threat-sub">COORDINATED CAMPAIGN DETECTED</div>
+    </div>
+    <div class="metric-cards">
+      <div class="metric-card"><div class="mc-value" id="mc-threats">14</div><div class="mc-label">ACTIVE<br>THREATS</div></div>
+      <div class="metric-card"><div class="mc-value" id="mc-sources">347</div><div class="mc-label">MONITORED<br>SOURCES</div></div>
+      <div class="metric-card"><div class="mc-value" id="mc-narratives">8</div><div class="mc-label">ACTIVE<br>NARRATIVES</div></div>
+      <div class="metric-card"><div class="mc-value" id="mc-accounts">2,841</div><div class="mc-label">FLAGGED<br>ACCOUNTS</div></div>
+    </div>
+    <div class="conf-bar-wrap">
+      <div class="conf-title">SYSTEM CONFIDENCE INDEX</div>
+      <div class="conf-bar-outer"><div class="conf-bar-inner" id="conf-bar" style="width:84%"></div></div>
+      <div class="conf-value" id="conf-val">84.2%</div>
+    </div>
+    <div class="alert-feed">
+      <div class="panel-label" style="margin-bottom:6px;">LIVE ALERTS</div>
+      <div id="alert-feed-list"></div>
+    </div>
+  </div>
+
+  <div class="panel" id="panel-narrative">
+    <div class="panel-label">MOD 2 — NARRATIVE ANALYSIS</div>
+    <div class="panel-title">NARRATIVE DETECTION ENGINE</div>
+    <div id="narrative-list"></div>
+  </div>
+
+  <div class="panel" id="panel-network">
+    <div class="panel-label">MOD 3 — SOCIAL NETWORK ANALYSIS</div>
+    <div class="panel-title">INFLUENCE NETWORK MAP</div>
+    <canvas id="network-canvas"></canvas>
+    <div class="legend-row">
+      <div class="legend-item"><div class="legend-dot" style="background:#ef4444"></div>SEED</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#f59e0b"></div>AMPLIFIER</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#a855f7"></div>INFLUENCER</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#00d4ff"></div>COMMUNITY</div>
+    </div>
+    <div class="node-info-panel" id="node-info">
+      <div class="nip-title" id="ni-title">TAP A NODE</div>
+      <div class="nip-row">INFLUENCE SCORE <span id="ni-inf">—</span></div>
+      <div class="nip-row">ACTIVITY LEVEL <span id="ni-act">—</span></div>
+      <div class="nip-row">RISK RATING <span id="ni-risk">—</span></div>
+      <div class="nip-row">NETWORK CLUSTER <span id="ni-cluster">—</span></div>
+    </div>
+  </div>
+
+  <div class="panel" id="panel-geo">
+    <div class="panel-label">MOD 4 — GEOLOCATION INTEL</div>
+    <div class="panel-title">ACTIVITY GRID</div>
+    <canvas id="geo-canvas"></canvas>
+    <div class="geo-legend">
+      <div class="geo-legend-title">ZONE CLASSIFICATION</div>
+      <div class="geo-legend-item"><div class="geo-dot" style="background:rgba(239,68,68,.8)"></div><div class="geo-item-text">Threat Cluster</div><div class="geo-item-count">6</div></div>
+      <div class="geo-legend-item"><div class="geo-dot" style="background:rgba(245,158,11,.6)"></div><div class="geo-item-text">Info Activity Zone</div><div class="geo-item-count">12</div></div>
+      <div class="geo-legend-item"><div class="geo-dot" style="background:rgba(0,212,255,.5)"></div><div class="geo-item-text">Narrative Hotspot</div><div class="geo-item-count">9</div></div>
+    </div>
+    <div class="hotspot-list">
+      <div class="panel-label" style="margin-bottom:6px;">TOP HOTSPOTS</div>
+      <div id="hotspot-list-items"></div>
+    </div>
+  </div>
+
+  <div class="panel" id="panel-sentiment">
+    <div class="panel-label">MOD 5 — SENTIMENT ANALYSIS</div>
+    <div class="panel-title">POPULATION SENTIMENT MONITOR</div>
+    <div class="sentiment-grid" id="sent-grid"></div>
+    <canvas id="sent-canvas"></canvas>
+  </div>
+
+  <div class="panel" id="panel-media">
+    <div class="panel-label">MOD 6 — MEDIA VERIFICATION</div>
+    <div class="panel-title">AI VERIFICATION CONSOLE</div>
+    <div id="verify-content"></div>
+  </div>
+
+  <div class="panel" id="panel-commander-p1">
+    <div class="panel-label">MOD 7 — COMMANDER DECISION SUPPORT</div>
+    <div class="panel-title">EXECUTIVE ASSESSMENT SUMMARY</div>
+    <div class="exec-summary" id="exec-summary-block"></div>
+  </div>
+
+  <div class="panel" id="panel-intel">
+    <div class="panel-label">INTEL PRIORITIES</div>
+    <div class="panel-title">COLLECTION FOCUS</div>
+    <div class="intel-card" id="intel-card-content"></div>
+  </div>
+
+</div><!-- /main detect -->
+</div><!-- /phase-detect -->
+
+<!-- ═══════════════════ PHASE 2: DESTROY ═══════════════════ -->
+<div class="phase-section" id="phase-destroy">
+<div id="main-destroy" style="display:flex;flex-direction:column;gap:1px;background:var(--border);">
+
+  <div class="panel panel-destroy" id="panel-coa">
+    <div class="panel-label">MOD 8 — COUNTER-INFLUENCE OPS</div>
+    <div class="panel-title">RECOMMENDED COURSES OF ACTION</div>
+    <div class="coa-grid" id="coa-list"></div>
+  </div>
+
+  <div class="panel panel-destroy" id="panel-cn">
+    <div class="panel-label">MOD 9 — NARRATIVE OPERATIONS</div>
+    <div class="panel-title">COUNTER-NARRATIVE GENERATOR</div>
+    <div id="cn-list"></div>
+  </div>
+
+  <div class="panel panel-destroy" id="panel-effects">
+    <div class="panel-label">MOD 10 — EFFECTS ESTIMATION</div>
+    <div class="panel-title">PROJECTED EFFECTIVENESS</div>
+    <div class="effect-grid" id="effect-grid"></div>
+    <div style="background:var(--bg-2);border:1px solid var(--border);padding:10px;margin-top:6px;">
+      <div class="panel-label" style="margin-bottom:8px;">DEPLOYMENT PROBABILITY MATRIX</div>
+      <div id="prob-matrix"></div>
+    </div>
+  </div>
+
+</div>
+</div><!-- /phase-destroy -->
+
+<!-- ═══════════════════ PHASE 3: DOMINATE ═══════════════════ -->
+<div class="phase-section" id="phase-dominate">
+<div id="main-dominate" style="display:flex;flex-direction:column;gap:1px;background:var(--border);">
+
+  <div class="panel panel-dominate" id="panel-dominance">
+    <div class="panel-label">MOD 11 — INFO DOMINANCE INDEX</div>
+    <div class="panel-title">INFORMATION DOMINANCE</div>
+    <div class="dominance-gauge-wrap">
+      <div class="dg-title">OVERALL DOMINANCE SCORE</div>
+      <canvas id="dominance-canvas" width="160" height="100"></canvas>
+      <div class="dg-value" id="dg-val">47%</div>
+      <div class="dg-status" id="dg-status">CONTESTED</div>
+    </div>
+    <div class="influence-bars">
+      <div class="panel-label" style="margin-bottom:8px;">NARRATIVE INFLUENCE SPLIT</div>
+      <div class="ib-row">
+        <div class="ib-header"><div class="ib-label" style="color:var(--green)">FRIENDLY NARRATIVE</div><div class="ib-value" style="color:var(--green)" id="ib-friendly-val">47%</div></div>
+        <div class="ib-track"><div class="ib-fill ib-friendly" id="ib-friendly" style="width:47%"></div></div>
+      </div>
+      <div class="ib-row">
+        <div class="ib-header"><div class="ib-label" style="color:var(--red)">HOSTILE NARRATIVE</div><div class="ib-value" style="color:var(--red)" id="ib-hostile-val">38%</div></div>
+        <div class="ib-track"><div class="ib-fill ib-hostile" id="ib-hostile" style="width:38%"></div></div>
+      </div>
+      <div class="ib-row">
+        <div class="ib-header"><div class="ib-label" style="color:var(--accent)">NEUTRAL INFO SPACE</div><div class="ib-value" style="color:var(--accent)" id="ib-neutral-val">15%</div></div>
+        <div class="ib-track"><div class="ib-fill ib-neutral" id="ib-neutral" style="width:15%"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel panel-dominate" id="panel-cdp">
+    <div class="panel-label">MOD 12 — COMMANDER DECISION SUPPORT</div>
+    <div class="panel-title">COMMANDER DECISION SUPPORT</div>
+    <div class="cdp-block" id="cdp-block"></div>
+  </div>
+
+  <div class="panel panel-dominate" id="panel-effects-assess">
+    <div class="panel-label">MOD 13 — EFFECTS ASSESSMENT</div>
+    <div class="panel-title">AFTER ACTION INFO EFFECTS</div>
+    <canvas id="effects-canvas"></canvas>
+    <div class="effects-grid" id="effects-grid"></div>
+  </div>
+
+  <div class="panel panel-dominate" id="panel-pci">
+    <div class="panel-label">MOD 14 — PUBLIC CONFIDENCE</div>
+    <div class="panel-title">PUBLIC CONFIDENCE INDEX</div>
+    <div class="pci-block" id="pci-block"></div>
+  </div>
+
+</div>
+</div><!-- /phase-dominate -->
+
+<div id="ticker-bar">
+  <div class="ticker-tag">SIGINT</div>
+  <div class="ticker-scroll"><div class="ticker-inner" id="ticker-inner"></div></div>
+</div>
+
+<script>
+// ── DATA ──────────────────────────────────────────────────────────
+const NARRATIVES=[
+  {id:'NARR-ALPHA',  name:'OPERATION WHITEFALL',  desc:'State media linked disinformation re: border infrastructure',   threat:'high',     reach:'4.2M', growth:'+34%',score:87, type:'Foreign Information Operation',  conf:91},
+  {id:'NARR-BRAVO',  name:'NARRATIVE BRAVO-7',    desc:'Coordinated hashtag campaign undermining mil credibility',      threat:'high',     reach:'2.8M', growth:'+21%',score:74, type:'Coordinated Inauthentic Behaviour',conf:84},
+  {id:'NARR-CHARLIE',name:'ECHO CHAMBER SIGMA',   desc:'Amplification of civil unrest narratives in Region 3',         threat:'moderate', reach:'1.1M', growth:'+12%',score:52, type:'Influence Operation',              conf:71},
+  {id:'NARR-DELTA',  name:'PROXY SIGNAL DELTA',   desc:'Foreign-state-attributed cluster pushing economic panic',      threat:'moderate', reach:'890K', growth:'+8%', score:45, type:'Propaganda',                       conf:67},
+  {id:'NARR-ECHO',   name:'SOFT DISTORTION ECHO', desc:'Low-intensity perception shaping via lifestyle content',       threat:'low',      reach:'430K', growth:'+3%', score:28, type:'Misinformation',                   conf:54},
+];
+
+const ALERTS=[
+  {time:'T+00:04',badge:'CRITICAL',cls:'badge-red',  text:'Coordinated inauthentic behaviour detected — Cluster B expanding to 3 new platforms.'},
+  {time:'T+00:12',badge:'HIGH',    cls:'badge-red',  text:'Narrative ALPHA reach exceeds 4M. Cross-border amplification confirmed.'},
+  {time:'T+00:19',badge:'WATCH',   cls:'badge-amber',text:'Sentiment shift detected in Region 3 — adversarial tone +7% in 30 min window.'},
+  {time:'T+00:31',badge:'INFO',    cls:'badge-blue', text:'Media verification flagged deepfake probability >0.78 on Item MV-19.'},
+  {time:'T+00:44',badge:'WATCH',   cls:'badge-amber',text:'Proxy network DELTA showing increased activity. 142 new nodes activated.'},
+  {time:'T+01:02',badge:'INFO',    cls:'badge-blue', text:'Geolocation cluster identified: 6 active threat zones in monitored area.'},
+];
+
+const SENTIMENTS=[
+  {key:'SUPPORTIVE',pct:28,cls:'sent-supportive',col:'#22c55e'},
+  {key:'NEUTRAL',   pct:34,cls:'sent-neutral',   col:'#00d4ff'},
+  {key:'ADVERSARIAL',pct:19,cls:'sent-adversarial',col:'#ef4444'},
+  {key:'PANIC',     pct:11,cls:'sent-panic',     col:'#f97316'},
+  {key:'CONFUSION', pct:8, cls:'sent-confusion', col:'#a855f7'},
+];
+
+const HOTSPOTS=[
+  {name:'SECTOR KILO-4',     idx:94,cls:'sent-adversarial'},
+  {name:'METRO GRID ALPHA',  idx:87,cls:'sent-adversarial'},
+  {name:'COASTAL ZONE 7',    idx:76,cls:'sent-panic'},
+  {name:'NORTHERN CORRIDOR', idx:65,cls:'sent-neutral'},
+  {name:'DELTA REGION',      idx:58,cls:'sent-confusion'},
+  {name:'URBAN CLUSTER 2',   idx:44,cls:'sent-neutral'},
+];
+
+const MEDIA_ITEMS=[
+  {type:'VIDEO FOOTAGE', name:'UNVERIFIED AERIAL FOOTAGE — SECTOR 7',        source:'SRC: @anonymous_reporter_1 / Platform X',       auth:61,manip:72,cred:38,geo:44,conf:52,verdict:'UNVERIFIED — FURTHER ANALYSIS REQUIRED',vClass:'badge-amber'},
+  {type:'DIGITAL IMAGE', name:'ALLEGED DAMAGE ASSESSMENT — REGION 3',        source:'SRC: STATE_MEDIA_PROXY_B / Telegram',            auth:22,manip:91,cred:18,geo:31,conf:21,verdict:'LIKELY MANIPULATED — HIGH RISK',         vClass:'badge-red'},
+  {type:'TEXT DOCUMENT', name:'LEAKED OPERATIONAL MEMO (UNCONFIRMED)',        source:'SRC: ANONYMOUS DROP / Dark Web Mirror',          auth:14,manip:95,cred:9, geo:0, conf:12,verdict:'FABRICATED — DO NOT DISSEMINATE',        vClass:'badge-red'},
+  {type:'BROADCAST CLIP',name:'NEWS SEGMENT — NARRATIVE ALPHA ECHO',         source:'SRC: FOREIGN_BROADCAST_NET_7 / YouTube',         auth:87,manip:21,cred:74,geo:88,conf:83,verdict:'AUTHENTIC — MONITOR CONTEXT',            vClass:'badge-blue'},
+];
+
+const EXEC_SUMMARIES=[
+  {threat:'Coordinated multi-platform disinformation campaign detected across three primary vectors.',source:'Attributed with HIGH confidence to Network Cluster B — state-proximate actor suspected.',impact:'Projected reach impact: HIGH within next 12 hours. Sentiment shift risk: ELEVATED.',actions:['Initiate counter-narrative protocols for NARR-ALPHA and NARR-BRAVO.','Engage verified information channels in Region 3 — priority IMMEDIATE.','Escalate source investigation: Cluster B node mapping to J2.','Maintain ACTIVE monitoring posture — reduce threshold to WATCH+.','Coordinate with PSY-OPS element for narrative shaping window.','Prepare Commander Awareness Brief for next cycle T+60 minutes.'],stamp:'AUTO-GENERATED // AI-ASSISTED // UNCLASSIFIED DRAFT'},
+  {threat:'Narrative amplification surge detected. Organic growth indicators inconsistent — artificial seeding suspected.',source:'Multiple proxy accounts linked to DELTA network. Cross-platform coordination confirmed.',impact:'Medium-term credibility erosion risk to institutional messaging. Projection: MODERATE-HIGH.',actions:['Suspend engagement with suspect amplifier accounts pending investigation.','Release factual clarification content via official channels within 30 minutes.','Alert media liaison team — prepared holding statement recommended.','Escalate NARR-BRAVO to Tier 1 monitoring with 15-minute update cycle.','Request OSINT cell assessment on DELTA network leadership nodes.','Flag to interagency fusion cell for cross-domain correlation.'],stamp:'AUTO-GENERATED // AI-ASSISTED // UNCLASSIFIED DRAFT'},
+];
+
+// ── PHASE 2 DATA ──────────────────────────────────────────────────
+const COA_DATA=[
+  {threat:'OPERATION WHITEFALL — Foreign IO Campaign',type:'Foreign Information Operation',priority:'IMMEDIATE',priCls:'pri-immediate',conf:91,actions:['Launch official counter-narrative via verified government channels','Deploy credibility-backed information package to media partners','Engage trusted civilian amplifiers — pre-approved content release','Request platform-level coordinated content moderation review','Escalate to Strategic Communications Cell — Tier 1 response']},
+  {threat:'NARRATIVE BRAVO-7 — Anti-Military Campaign',type:'Coordinated Inauthentic Behaviour',priority:'HIGH',priCls:'pri-high',conf:84,actions:['Initiate hashtag displacement operation via organic channels','Brief senior media liaisons — prepared factual statements ready','Deploy social media monitoring surge — 15-min update cycle','Submit attribution package to J2 for formal assessment','Coordinate with allied information cells for unified messaging']},
+  {threat:'ECHO CHAMBER SIGMA — Civil Unrest Amplification',type:'Influence Operation',priority:'HIGH',priCls:'pri-high',conf:71,actions:['Monitor narrative velocity — threshold alert at +15% growth','Engage community liaison officers in Region 3 proactively','Prepare pre-cleared factual briefing for regional media release','Flag to interagency fusion cell for cross-domain correlation']},
+];
+
+const CN_DATA=[
+  {hostile:'Military operation resulted in unreported civilian casualties — government concealing true figures.',friendly:'All operational outcomes subject to independent verification protocols. Casualty figures reported through established oversight mechanisms and publicly available through official briefing channels.'},
+  {hostile:'Armed forces equipment failures exposing personnel to unnecessary risk — command negligence confirmed.',friendly:'Equipment serviceability maintained at operational standards. Maintenance and safety protocols independently audited. Personnel welfare remains command priority at all levels.'},
+  {hostile:'Government using emergency powers to silence opposition and independent media voices.',friendly:'Emergency information protocols are time-bound, legally authorised, and subject to parliamentary review. Independent media access is maintained within operational security constraints.'},
+];
+
+const EFFECT_DATA=[
+  {label:'COUNTER-NARRATIVE\nREACH INCREASE',value:'+34%',cls:'ec-positive',bar:34,barcls:'bar-green'},
+  {label:'NARRATIVE PENETRATION\nREDUCTION',value:'-27%',cls:'ec-negative',bar:27,barcls:'bar-red'},
+  {label:'BOT AMPLIFICATION\nSUPPRESSION',value:'-42%',cls:'ec-negative',bar:42,barcls:'bar-red'},
+  {label:'AUDIENCE TRUST\nRECOVERY',value:'+19%',cls:'ec-positive',bar:19,barcls:'bar-green'},
+];
+
+// ── PHASE 3 DATA ──────────────────────────────────────────────────
+const CDP_SCENARIOS=[
+  {situation:'Hostile narrative spreading in northern sector with bot-supported amplification. Two foreign proxy networks identified as primary amplifiers.',assessment:'Coordinated IO campaign with state-proximate attribution. Network Cluster B confirmed as primary driver. Cross-platform synchronisation suggests centralised command.',risk:'HIGH',riskCls:'cdp-risk-high',action:'Initiate coordinated counter-narrative campaign through verified channels. Simultaneously submit attribution package to J2 for formal escalation.',outcome:'Narrative spread reduced within 24 hours. Estimated 40% reduction in hostile content velocity following counter-narrative deployment.',priority:'IMMEDIATE',priCls:'cdp-pri-immediate'},
+  {situation:'Sentiment shift detected in Region 3 — adversarial stance up 7% in 30-minute window. Proxy network DELTA activating new node clusters.',assessment:'Surge pattern consistent with pre-planned information operation. Timing correlates with upcoming civic event in Region 3. Organic amplification risk assessed as MODERATE.',risk:'MODERATE',riskCls:'cdp-risk-mod',action:'Deploy pre-cleared community-level information package. Engage regional media liaisons with factual briefing. Increase monitoring cadence to 10-minute cycles.',outcome:'Sentiment stabilisation expected within 4-6 hours. Regional public confidence recovery projected over 48-hour window.',priority:'HIGH',priCls:'cdp-pri-high'},
+];
+
+const EFFECTS_METRICS=[
+  {label:'NARRATIVE\nSUPPRESSION',value:'61%',trend:'+8%',trendCls:'trend-up'},
+  {label:'AUDIENCE REACH\nRECOVERY',value:'74%',trend:'+12%',trendCls:'trend-up'},
+  {label:'SENTIMENT\nSHIFT',value:'+9%',trend:'+3%',trendCls:'trend-up'},
+  {label:'ADVERSARY\nINFLUENCE RED.',value:'38%',trend:'-5%',trendCls:'trend-dn'},
+];
+
+const INTEL_PRIORITIES=[
+  {rank:'P1',text:'Identity resolution on Cluster B seed accounts. Network leadership mapping.',badge:'URGENT',cls:'badge-red'},
+  {rank:'P2',text:'GEOINT correlation — cross-reference hotspot activity with known proxy infrastructure.',badge:'HIGH',cls:'badge-amber'},
+  {rank:'P3',text:'Attribution analysis: NARR-ALPHA origin tracing to foreign state asset network.',badge:'HIGH',cls:'badge-amber'},
+  {rank:'P4',text:'Platform coordination mapping — identify off-platform command channel.',badge:'ROUTINE',cls:'badge-blue'},
+];
+
+const TICKER_ITEMS=[
+  'NARR-ALPHA REACH: 4.2M <span class="hi">↑34%</span> / 3H WINDOW',
+  'CLUSTER-B NODE COUNT: 2,841 <span class="hi">↑142 NEW</span> SINCE LAST CYCLE',
+  'SENTIMENT ADVERSARIAL: <span class="hi">19%</span> — ELEVATED FROM BASELINE 11%',
+  'COUNTER-NARRATIVE DEPLOYMENT: <span class="lo">+34% REACH</span> PROJECTED',
+  'INFO DOMINANCE INDEX: <span class="md">47/100</span> — CONTESTED ENVIRONMENT',
+  'PROXY NETWORK DELTA: <span class="md">142 NEW NODES</span> — WATCH STATUS',
+  'NARRATIVE SUPPRESSION RATE: <span class="lo">61%</span> — WITHIN TARGET',
+  'CDN CAMPAIGN ALPHA EFFECTIVENESS: <span class="lo">74%</span> AUDIENCE REACH RECOVERY',
+  'GEOCLUSTER KILO-4 ACTIVITY INDEX: <span class="hi">94/100</span> — CRITICAL ZONE',
+  'SYSTEM CONFIDENCE INDEX: <span class="lo">84.2%</span> — WITHIN THRESHOLD',
+  'COMMANDER DECISION SUPPORT: <span class="lo">ACTIVE</span> — CYCLE T+60MIN',
+];
+
+// ── PHASE NAVIGATION ──────────────────────────────────────────────
+function showPhase(phase, tab) {
+  document.querySelectorAll('.phase-section').forEach(s=>s.classList.remove('visible'));
+  document.querySelectorAll('.phase-tab').forEach(t=>{t.classList.remove('active-detect','active-destroy','active-dominate');});
+  document.getElementById('phase-'+phase).classList.add('visible');
+  tab.classList.add('active-'+phase);
+  if(phase==='dominate'){drawDominanceGauge();drawEffectsChart();}
+  if(phase==='detect'){setTimeout(()=>{drawNetwork();drawGeo();drawSentChart();},50);}
+}
+
+// ── CLOCK ─────────────────────────────────────────────────────────
+function updateClock(){const n=new Date();const p=v=>String(v).padStart(2,'0');document.getElementById('clock').textContent=`${p(n.getUTCHours())}:${p(n.getUTCMinutes())}:${p(n.getUTCSeconds())}Z`;}
+setInterval(updateClock,1000);updateClock();
+document.getElementById('session-id').textContent='OPS//ITDS-'+Math.random().toString(36).substr(2,6).toUpperCase();
+
+// ── ALERTS ────────────────────────────────────────────────────────
+document.getElementById('alert-feed-list').innerHTML=ALERTS.map(a=>`<div class="alert-item"><div class="alert-time">${a.time}</div><div class="alert-badge ${a.cls}">${a.badge}</div><div class="alert-text">${a.text}</div></div>`).join('');
+
+// ── NARRATIVES ────────────────────────────────────────────────────
+function renderNarratives(){
+  document.getElementById('narrative-list').innerHTML=NARRATIVES.map(n=>{
+    const s=n.score,bc=s>70?'bar-red':s>40?'bar-amber':'bar-green',sc=s>70?'sent-adversarial':s>40?'sent-panic':'sent-supportive';
+    return `<div class="narrative-item threat-${n.threat}">
+      <div class="narr-header"><div class="narr-name">${n.name}</div><div class="narr-score ${sc}">${s}/100</div></div>
+      <div class="narr-desc">${n.desc}</div>
+      <div class="narr-tags">
+        <span class="narr-tag tag-type">${n.type}</span>
+        <span class="narr-tag tag-conf">CONF: ${n.conf}%</span>
+      </div>
+      <div class="narr-meta"><div class="narr-stat">REACH: <span>${n.reach}</span></div><div class="narr-stat">GROWTH: <span style="color:${n.threat==='low'?'var(--green)':'var(--red)'}">${n.growth}</span></div><div class="narr-stat">ID: <span>${n.id}</span></div></div>
+      <div class="bar-track"><div class="bar-fill ${bc}" style="width:${s}%"></div></div>
+    </div>`;
+  }).join('');
+}
+renderNarratives();
+setInterval(()=>{NARRATIVES.forEach(n=>{n.score=Math.max(10,Math.min(99,n.score+Math.round((Math.random()-.45)*4)));});renderNarratives();},6000);
+
+// ── SENTIMENT ─────────────────────────────────────────────────────
+let sentVals=SENTIMENTS.map(s=>({...s}));
+function renderSentCards(){document.getElementById('sent-grid').innerHTML=sentVals.map(s=>`<div class="sent-card"><div class="sent-pct ${s.cls}" id="sv-${s.key}">${s.pct}%</div><div class="sent-lbl">${s.key}</div></div>`).join('');}
+renderSentCards();
+const sentHistory=[];
+function updateSentiment(){let total=0;sentVals=sentVals.map(s=>{const p=Math.max(3,Math.min(50,s.pct+(Math.random()-.5)*2));total+=p;return{...s,pct:p};});sentVals=sentVals.map(s=>({...s,pct:Math.round(s.pct/total*100)}));sentVals.forEach(s=>{const el=document.getElementById('sv-'+s.key);if(el)el.textContent=s.pct+'%';});sentHistory.push(sentVals.map(s=>s.pct));if(sentHistory.length>60)sentHistory.shift();drawSentChart();}
+setInterval(updateSentiment,2000);
+function drawSentChart(){const canvas=document.getElementById('sent-canvas');if(!canvas)return;const W=canvas.offsetWidth||320,H=90;canvas.width=W;canvas.height=H;const ctx=canvas.getContext('2d');ctx.clearRect(0,0,W,H);const steps=sentHistory.length;if(steps<2)return;const cols=sentVals.map(s=>s.col);for(let si=cols.length-1;si>=0;si--){const getY=(t,li)=>{let c=0;for(let j=0;j<=li;j++)c+=(sentHistory[t]?.[j]||0);return H-(c/100)*H;};ctx.beginPath();ctx.moveTo(0,H);for(let t=0;t<steps;t++){const x=(t/59)*W;ctx.lineTo(x,getY(t,si));}ctx.lineTo(W,H);ctx.closePath();ctx.fillStyle=cols[si]+'44';ctx.fill();ctx.beginPath();for(let t=0;t<steps;t++){const x=(t/59)*W;const y=getY(t,si);t===0?ctx.moveTo(x,y):ctx.lineTo(x,y);}ctx.strokeStyle=cols[si];ctx.lineWidth=1.5;ctx.stroke();}}
+
+// ── NETWORK ───────────────────────────────────────────────────────
+const NODES=[{id:0,label:'SEED-ALPHA',r:14,color:'#ef4444',inf:94,act:'VERY HIGH',risk:'CRITICAL',cluster:'CLUSTER-B',x:.5,y:.15},{id:1,label:'SEED-BRAVO',r:12,color:'#ef4444',inf:88,act:'HIGH',risk:'CRITICAL',cluster:'CLUSTER-B',x:.2,y:.5},{id:2,label:'SEED-CHARLIE',r:11,color:'#ef4444',inf:81,act:'HIGH',risk:'HIGH',cluster:'CLUSTER-A',x:.8,y:.45},{id:3,label:'INFLUENCER-1',r:16,color:'#a855f7',inf:97,act:'VERY HIGH',risk:'CRITICAL',cluster:'CLUSTER-B',x:.38,y:.3},{id:4,label:'INFLUENCER-2',r:14,color:'#a855f7',inf:89,act:'HIGH',risk:'HIGH',cluster:'CLUSTER-A',x:.65,y:.28},{id:5,label:'AMP-NODE-1',r:10,color:'#f59e0b',inf:63,act:'MODERATE',risk:'MODERATE',cluster:'CLUSTER-C',x:.25,y:.75},{id:6,label:'AMP-NODE-2',r:9,color:'#f59e0b',inf:58,act:'MODERATE',risk:'MODERATE',cluster:'CLUSTER-C',x:.6,y:.7},{id:7,label:'AMP-NODE-3',r:10,color:'#f59e0b',inf:71,act:'HIGH',risk:'MODERATE',cluster:'CLUSTER-B',x:.45,y:.6},{id:8,label:'COMM-A',r:8,color:'#00d4ff',inf:41,act:'LOW',risk:'LOW',cluster:'CLUSTER-D',x:.1,y:.3},{id:9,label:'COMM-B',r:8,color:'#00d4ff',inf:38,act:'LOW',risk:'LOW',cluster:'CLUSTER-D',x:.85,y:.2},{id:10,label:'COMM-C',r:7,color:'#00d4ff',inf:29,act:'MINIMAL',risk:'LOW',cluster:'CLUSTER-D',x:.75,y:.85},{id:11,label:'COMM-D',r:7,color:'#00d4ff',inf:33,act:'LOW',risk:'LOW',cluster:'CLUSTER-D',x:.35,y:.9}];
+const EDGES=[[0,3],[0,1],[3,1],[3,7],[3,5],[1,5],[1,8],[2,4],[2,6],[4,6],[4,9],[6,10],[7,6],[7,11],[5,11],[8,11],[9,10],[10,6]];
+let nodeVels=NODES.map(()=>({vx:(Math.random()-.5)*.002,vy:(Math.random()-.5)*.002}));
+let nodePos=NODES.map(n=>({x:n.x,y:n.y}));let selectedNode=null;
+function drawNetwork(){const canvas=document.getElementById('network-canvas');if(!canvas)return;const W=canvas.offsetWidth||320;const H=Math.min(W*.75,280);canvas.width=W;canvas.height=H;const ctx=canvas.getContext('2d');ctx.clearRect(0,0,W,H);for(let i=0;i<nodePos.length;i++){nodePos[i].x+=nodeVels[i].vx;nodePos[i].y+=nodeVels[i].vy;if(nodePos[i].x<.06||nodePos[i].x>.94)nodeVels[i].vx*=-1;if(nodePos[i].y<.06||nodePos[i].y>.94)nodeVels[i].vy*=-1;}EDGES.forEach(([a,b])=>{const ax=nodePos[a].x*W,ay=nodePos[a].y*H,bx=nodePos[b].x*W,by=nodePos[b].y*H;const alpha=Math.max(.05,Math.min(.3,120/Math.hypot(ax-bx,ay-by)));ctx.beginPath();ctx.moveTo(ax,ay);ctx.lineTo(bx,by);ctx.strokeStyle=`rgba(0,180,220,${alpha})`;ctx.lineWidth=1;ctx.stroke();});NODES.forEach((n,i)=>{const x=nodePos[i].x*W,y=nodePos[i].y*H,r=n.r;const g=ctx.createRadialGradient(x,y,0,x,y,r*2.5);g.addColorStop(0,n.color+'44');g.addColorStop(1,n.color+'00');ctx.beginPath();ctx.arc(x,y,r*2.5,0,Math.PI*2);ctx.fillStyle=g;ctx.fill();if(selectedNode===i){ctx.beginPath();ctx.arc(x,y,r+4,0,Math.PI*2);ctx.strokeStyle='#fff';ctx.lineWidth=1.5;ctx.stroke();}ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fillStyle=n.color+'cc';ctx.fill();ctx.strokeStyle=n.color;ctx.lineWidth=1.5;ctx.stroke();ctx.fillStyle='#e2eaf4';ctx.font='bold 8px "Share Tech Mono",monospace';ctx.textAlign='center';ctx.fillText(n.label,x,y+r+10);});}
+function handleNetworkTap(e){const canvas=document.getElementById('network-canvas');const rect=canvas.getBoundingClientRect();const cx=e.touches?e.touches[0].clientX:e.clientX;const cy=e.touches?e.touches[0].clientY:e.clientY;const mx=(cx-rect.left)/rect.width;const my=(cy-rect.top)/rect.height;let found=null;NODES.forEach((n,i)=>{const dx=nodePos[i].x-mx,dy=nodePos[i].y-my;const W=canvas.offsetWidth,H=canvas.height;if(Math.hypot(dx*W,dy*H)<n.r+8)found=i;});selectedNode=found;const panel=document.getElementById('node-info');if(found!==null){const nd=NODES[found];document.getElementById('ni-title').textContent=nd.label;document.getElementById('ni-inf').textContent=nd.inf+'/100';document.getElementById('ni-act').textContent=nd.act;document.getElementById('ni-risk').textContent=nd.risk;document.getElementById('ni-cluster').textContent=nd.cluster;panel.classList.add('visible');}else{panel.classList.remove('visible');}}
+document.getElementById('network-canvas').addEventListener('click',handleNetworkTap);
+document.getElementById('network-canvas').addEventListener('touchend',e=>{e.preventDefault();handleNetworkTap(e);},{passive:false});
+setInterval(drawNetwork,50);
+
+// ── GEO ───────────────────────────────────────────────────────────
+const GT=[{x:.22,y:.35,r:22},{x:.68,y:.28,r:18},{x:.45,y:.62,r:26},{x:.15,y:.7,r:14},{x:.82,y:.6,r:16},{x:.55,y:.18,r:12}];
+const GI=[{x:.35,y:.45,r:30},{x:.6,y:.55,r:24},{x:.2,y:.5,r:20},{x:.75,y:.38,r:18}];
+const GN=[{x:.5,y:.4,r:35},{x:.3,y:.65,r:22},{x:.7,y:.7,r:18}];
+let geoTime=0;
+function drawGeo(){const canvas=document.getElementById('geo-canvas');if(!canvas)return;const W=canvas.offsetWidth||300;const H=Math.min(W*.7,200);canvas.width=W;canvas.height=H;const ctx=canvas.getContext('2d');ctx.clearRect(0,0,W,H);ctx.strokeStyle='rgba(26,46,72,0.6)';ctx.lineWidth=0.5;const G=20;for(let x=0;x<=W;x+=G){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke();}for(let y=0;y<=H;y+=G){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();}ctx.fillStyle='rgba(61,90,120,0.35)';ctx.font='7px "Share Tech Mono",monospace';for(let xi=0;xi<Math.floor(W/G);xi++)for(let yi=0;yi<Math.floor(H/G);yi++)if((xi+yi)%3===0)ctx.fillText(String.fromCharCode(65+xi)+yi,xi*G+3,yi*G+9);const p=Math.sin(geoTime*.05)*.15+.85;GN.forEach(z=>{const g=ctx.createRadialGradient(z.x*W,z.y*H,0,z.x*W,z.y*H,z.r*p);g.addColorStop(0,'rgba(0,212,255,0.18)');g.addColorStop(1,'rgba(0,212,255,0)');ctx.beginPath();ctx.arc(z.x*W,z.y*H,z.r*p,0,Math.PI*2);ctx.fillStyle=g;ctx.fill();});GI.forEach(z=>{const g=ctx.createRadialGradient(z.x*W,z.y*H,0,z.x*W,z.y*H,z.r);g.addColorStop(0,'rgba(245,158,11,0.22)');g.addColorStop(1,'rgba(245,158,11,0)');ctx.beginPath();ctx.arc(z.x*W,z.y*H,z.r,0,Math.PI*2);ctx.fillStyle=g;ctx.fill();ctx.strokeStyle='rgba(245,158,11,0.4)';ctx.lineWidth=1;ctx.stroke();});GT.forEach(z=>{const pr=z.r*(0.9+Math.sin(geoTime*.1+z.x*10)*.1);const g=ctx.createRadialGradient(z.x*W,z.y*H,0,z.x*W,z.y*H,pr*1.5);g.addColorStop(0,'rgba(239,68,68,0.5)');g.addColorStop(.5,'rgba(239,68,68,0.15)');g.addColorStop(1,'rgba(239,68,68,0)');ctx.beginPath();ctx.arc(z.x*W,z.y*H,pr*1.5,0,Math.PI*2);ctx.fillStyle=g;ctx.fill();ctx.beginPath();ctx.arc(z.x*W,z.y*H,4,0,Math.PI*2);ctx.fillStyle='#ef4444';ctx.fill();ctx.beginPath();ctx.arc(z.x*W,z.y*H,pr,0,Math.PI*2);ctx.strokeStyle='rgba(239,68,68,0.6)';ctx.lineWidth=1;ctx.stroke();});geoTime++;}
+setInterval(drawGeo,80);drawGeo();
+
+// ── HOTSPOTS ─────────────────────────────────────────────────────
+document.getElementById('hotspot-list-items').innerHTML=HOTSPOTS.map(h=>`<div class="hotspot-item"><div class="hotspot-name">${h.name}</div><div class="hotspot-index ${h.cls}">${h.idx}</div></div>`).join('');
+
+// ── MEDIA ─────────────────────────────────────────────────────────
+let mediaIdx=0;
+function renderMedia(){const item=MEDIA_ITEMS[mediaIdx%MEDIA_ITEMS.length];const ac=item.auth>70?'var(--green)':item.auth>40?'var(--amber)':'var(--red)';const mc=item.manip>70?'var(--red)':item.manip>40?'var(--amber)':'var(--green)';const cc=item.cred>70?'var(--green)':item.cred>40?'var(--amber)':'var(--red)';document.getElementById('verify-content').innerHTML=`<div class="verify-item-header"><div class="vi-type">${item.type} // ITEM MV-${mediaIdx+19}</div><div class="vi-name">${item.name}</div><div class="vi-source">${item.source}</div></div><div class="verify-scores"><div class="vs-row"><div class="vs-label">AUTHENTICITY</div><div class="vs-bar-outer"><div class="vs-bar-fill" style="width:${item.auth}%;background:${ac}"></div></div><div class="vs-value" style="color:${ac}">${item.auth}%</div></div><div class="vs-row"><div class="vs-label">MANIP RISK</div><div class="vs-bar-outer"><div class="vs-bar-fill" style="width:${item.manip}%;background:${mc}"></div></div><div class="vs-value" style="color:${mc}">${item.manip}%</div></div><div class="vs-row"><div class="vs-label">SRC CREDIBILITY</div><div class="vs-bar-outer"><div class="vs-bar-fill" style="width:${item.cred}%;background:${cc}"></div></div><div class="vs-value" style="color:${cc}">${item.cred}%</div></div><div class="vs-row"><div class="vs-label">GEO MATCH</div><div class="vs-bar-outer"><div class="vs-bar-fill" style="width:${item.geo}%;background:var(--accent)"></div></div><div class="vs-value" style="color:var(--accent)">${item.geo}%</div></div><div class="vs-row"><div class="vs-label">CONFIDENCE</div><div class="vs-bar-outer"><div class="vs-bar-fill" style="width:${item.conf}%;background:var(--text-secondary)"></div></div><div class="vs-value" style="color:var(--text-secondary)">${item.conf}%</div></div></div><div class="verdict-badge ${item.vClass}">${item.verdict}</div>`;}
+renderMedia();setInterval(()=>{mediaIdx++;renderMedia();},12000);
+
+// ── EXEC SUMMARY ─────────────────────────────────────────────────
+let execIdx=0;
+function renderExec(){const s=EXEC_SUMMARIES[execIdx%EXEC_SUMMARIES.length];document.getElementById('exec-summary-block').innerHTML=`<div class="exec-grid"><div class="exec-block"><div class="eb-label">CURRENT THREAT</div><div class="eb-value">${s.threat}</div></div><div class="exec-block"><div class="eb-label">PRIMARY SOURCE</div><div class="eb-value">${s.source}</div></div><div class="exec-block"><div class="eb-label">PROJECTED IMPACT</div><div class="eb-value">${s.impact}</div></div></div><div class="panel-label" style="margin-bottom:6px;">RECOMMENDED ACTIONS</div><div class="actions-list">${s.actions.map((a,i)=>`<div class="action-item"><div class="action-num">ACT.${String(i+1).padStart(2,'0')}</div><div>${a}</div></div>`).join('')}</div><div class="exec-footer"><div class="ef-stamp">${s.stamp}</div><div class="ef-id">CYCLE: T+${String(Math.floor(Math.random()*90+5)).padStart(3,'0')}MIN // REF: ITDS-${Math.random().toString(36).substr(2,5).toUpperCase()}</div></div>`;}
+renderExec();setInterval(()=>{execIdx++;renderExec();},20000);
+
+// ── INTEL ─────────────────────────────────────────────────────────
+document.getElementById('intel-card-content').innerHTML=`<div class="ic-title">PRIORITY INTELLIGENCE REQUIREMENTS</div>${INTEL_PRIORITIES.map(p=>`<div class="priority-item"><div class="pri-rank">${p.rank}</div><div class="pri-text">${p.text}</div><div class="pri-badge ${p.cls}">${p.badge}</div></div>`).join('')}`;
+
+// ── PHASE 2: COA ──────────────────────────────────────────────────
+function renderCOA(){
+  document.getElementById('coa-list').innerHTML=COA_DATA.map((c,idx)=>`
+    <div class="coa-card">
+      <div class="coa-header">
+        <div class="coa-threat-name">${c.threat}</div>
+        <div class="coa-priority ${c.priCls}">${c.priority}</div>
+      </div>
+      <div class="coa-threat-type">▸ ${c.type} &nbsp;|&nbsp; CONF: ${c.conf}%</div>
+      <div class="coa-actions">
+        ${c.actions.map(a=>`<div class="coa-action"><div class="coa-check">✓</div><div class="coa-action-text">${a}</div></div>`).join('')}
+      </div>
+      <div class="coa-footer">
+        <div class="coa-conf">SYSTEM CONFIDENCE: <span>${c.conf}%</span></div>
+        <button class="coa-btn" onclick="activateCOA(this)">ACTIVATE COA</button>
+      </div>
+    </div>`).join('');
+}
+renderCOA();
+
+function activateCOA(btn){
+  btn.textContent='✓ ACTIVATED';
+  btn.classList.add('activated');
+  setTimeout(()=>{btn.textContent='ACTIVATE COA';btn.classList.remove('activated');},4000);
+}
+
+// ── PHASE 2: COUNTER NARRATIVES ───────────────────────────────────
+document.getElementById('cn-list').innerHTML=CN_DATA.map(cn=>`
+  <div class="cn-pair">
+    <div class="cn-hostile">
+      <div class="cn-label cn-hostile-lbl">HOSTILE NARRATIVE DETECTED</div>
+      <div class="cn-text">${cn.hostile}</div>
+    </div>
+    <div class="cn-arrow">↓ RECOMMENDED COUNTER ↓</div>
+    <div class="cn-friendly">
+      <div class="cn-label cn-friendly-lbl">COUNTER-NARRATIVE RECOMMENDED</div>
+      <div class="cn-text">${cn.friendly}</div>
+    </div>
+  </div>`).join('');
+
+// ── PHASE 2: EFFECTS ─────────────────────────────────────────────
+document.getElementById('effect-grid').innerHTML=EFFECT_DATA.map(e=>`
+  <div class="effect-card">
+    <div class="ec-label">${e.label.replace('\n','<br>')}</div>
+    <div class="ec-value ${e.cls}">${e.value}</div>
+    <div class="ec-bar bar-track"><div class="bar-fill ${e.barcls}" style="width:${e.bar}%"></div></div>
+  </div>`).join('');
+
+document.getElementById('prob-matrix').innerHTML=COA_DATA.map(c=>`
+  <div class="vs-row" style="margin-bottom:6px;">
+    <div class="vs-label" style="width:140px;font-size:8px;">${c.threat.split('—')[0].trim()}</div>
+    <div class="vs-bar-outer"><div class="vs-bar-fill bar-green" style="width:${c.conf}%"></div></div>
+    <div class="vs-value" style="color:var(--green)">${c.conf}%</div>
+  </div>`).join('');
+
+// ── PHASE 3: DOMINANCE GAUGE ──────────────────────────────────────
+let dominanceVal=47;
+let friendlyPct=47,hostilePct=38,neutralPct=15;
+
+function drawDominanceGauge(){
+  const canvas=document.getElementById('dominance-canvas');
+  if(!canvas)return;
+  const W=160,H=100;
+  canvas.width=W;canvas.height=H;
+  const ctx=canvas.getContext('2d');
+  ctx.clearRect(0,0,W,H);
+  const cx=W/2,cy=H-10,r=70;
+  // bg arc
+  ctx.beginPath();ctx.arc(cx,cy,r,Math.PI,0);
+  ctx.strokeStyle='rgba(30,48,72,0.8)';ctx.lineWidth=14;ctx.stroke();
+  // value arc
+  const ang=Math.PI+(dominanceVal/100)*Math.PI;
+  const col=dominanceVal>65?'#22c55e':dominanceVal>40?'#f59e0b':'#ef4444';
+  ctx.beginPath();ctx.arc(cx,cy,r,Math.PI,ang);
+  ctx.strokeStyle=col;ctx.lineWidth=14;ctx.lineCap='round';ctx.stroke();
+  // tick marks
+  for(let i=0;i<=10;i++){
+    const a=Math.PI+(i/10)*Math.PI;
+    const x1=cx+Math.cos(a)*(r-8),y1=cy+Math.sin(a)*(r-8);
+    const x2=cx+Math.cos(a)*(r+8),y2=cy+Math.sin(a)*(r+8);
+    ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);
+    ctx.strokeStyle='rgba(30,48,72,0.6)';ctx.lineWidth=1;ctx.stroke();
+  }
+  // labels
+  ctx.font='8px "Share Tech Mono",monospace';ctx.fillStyle='rgba(61,90,120,0.8)';ctx.textAlign='center';
+  ctx.fillText('0',cx-r-6,cy+4);ctx.fillText('100',cx+r+10,cy+4);ctx.fillText('50',cx,cy-r-6);
+}
+
+function updateDominance(){
+  dominanceVal=Math.max(20,Math.min(80,dominanceVal+(Math.random()-.48)*3));
+  const d=Math.round(dominanceVal);
+  document.getElementById('dg-val').textContent=d+'%';
+  const col=d>65?'var(--green)':d>40?'var(--amber)':'var(--red)';
+  const status=d>65?'FAVOURABLE':d>40?'CONTESTED':'HOSTILE DOMINANCE';
+  document.getElementById('dg-val').style.color=col;
+  document.getElementById('dg-status').textContent=status;
+  document.getElementById('dg-status').style.color=col;
+  // influence bars
+  friendlyPct=Math.max(20,Math.min(65,friendlyPct+(Math.random()-.48)*2));
+  hostilePct=Math.max(15,Math.min(60,hostilePct+(Math.random()-.52)*2));
+  neutralPct=Math.max(5,Math.min(25,100-friendlyPct-hostilePct));
+  const fv=Math.round(friendlyPct),hv=Math.round(hostilePct),nv=Math.round(neutralPct);
+  document.getElementById('ib-friendly').style.width=fv+'%';document.getElementById('ib-friendly-val').textContent=fv+'%';
+  document.getElementById('ib-hostile').style.width=hv+'%';document.getElementById('ib-hostile-val').textContent=hv+'%';
+  document.getElementById('ib-neutral').style.width=nv+'%';document.getElementById('ib-neutral-val').textContent=nv+'%';
+  // battlespace banner
+  const bsb=document.getElementById('bsb-state');
+  const bsbLabel=document.getElementById('bsb-label');
+  const bsbIDI=document.getElementById('bsb-idi');
+  bsb.className='bsb-state '+(d>65?'state-green':d>40?'state-yellow':'state-red');
+  bsbLabel.textContent=d>65?'FAVOURABLE':d>40?'CONTESTED':'HOSTILE';
+  bsbIDI.textContent='IDI: '+d;
+  bsbIDI.style.color=col;
+  drawDominanceGauge();
+}
+setInterval(updateDominance,3000);
+
+// ── PHASE 3: CDP ──────────────────────────────────────────────────
+let cdpIdx=0;
+function renderCDP(){
+  const s=CDP_SCENARIOS[cdpIdx%CDP_SCENARIOS.length];
+  document.getElementById('cdp-block').innerHTML=`
+    <div class="cdp-situation">
+      <div class="cdp-field"><div class="cdp-field-label">CURRENT SITUATION</div><div class="cdp-field-value">${s.situation}</div></div>
+      <div class="cdp-field"><div class="cdp-field-label">ASSESSMENT</div><div class="cdp-field-value">${s.assessment}</div></div>
+      <div class="cdp-field"><div class="cdp-field-label">RISK</div><div class="cdp-field-value ${s.riskCls}">${s.risk}</div></div>
+      <div class="cdp-field"><div class="cdp-field-label">RECOMMENDED ACTION</div><div class="cdp-field-value">${s.action}</div></div>
+    </div>
+    <div class="cdp-outcome">
+      <div class="cdp-outcome-label">ESTIMATED OUTCOME</div>
+      <div class="cdp-outcome-text">${s.outcome}</div>
+    </div>
+    <div class="cdp-priority-block">
+      <div class="cdp-pri-label">PRIORITY:</div>
+      <div class="cdp-pri-val ${s.priCls}">${s.priority}</div>
+    </div>`;
+}
+renderCDP();setInterval(()=>{cdpIdx++;renderCDP();},25000);
+
+// ── PHASE 3: EFFECTS CHART ────────────────────────────────────────
+const effectsHistory={supp:[],reach:[],sent:[],adv:[]};
+function updateEffectsData(){
+  effectsHistory.supp.push(55+Math.random()*15);
+  effectsHistory.reach.push(65+Math.random()*15);
+  effectsHistory.sent.push(5+Math.random()*8);
+  effectsHistory.adv.push(30+Math.random()*15);
+  ['supp','reach','sent','adv'].forEach(k=>{if(effectsHistory[k].length>30)effectsHistory[k].shift();});
+}
+for(let i=0;i<20;i++)updateEffectsData();
+
+function drawEffectsChart(){
+  const canvas=document.getElementById('effects-canvas');
+  if(!canvas)return;
+  const W=canvas.offsetWidth||300,H=100;
+  canvas.width=W;canvas.height=H;
+  const ctx=canvas.getContext('2d');
+  ctx.clearRect(0,0,W,H);
+  ctx.strokeStyle='rgba(26,46,72,0.4)';ctx.lineWidth=0.5;
+  for(let y=0;y<H;y+=20){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();}
+  const series=[
+    {data:effectsHistory.supp,col:'#22c55e'},
+    {data:effectsHistory.reach,col:'#00d4ff'},
+    {data:effectsHistory.adv,col:'#ef4444'},
+  ];
+  series.forEach(s=>{
+    const steps=s.data.length;if(steps<2)return;
+    ctx.beginPath();
+    s.data.forEach((v,i)=>{const x=(i/(steps-1))*W;const y=H-(v/100)*H;i===0?ctx.moveTo(x,y):ctx.lineTo(x,y);});
+    ctx.strokeStyle=s.col;ctx.lineWidth=1.5;ctx.stroke();
+  });
+  // legend
+  ctx.font='8px "Share Tech Mono",monospace';
+  [{col:'#22c55e',lbl:'SUPPRESSION'},{col:'#00d4ff',lbl:'REACH REC.'},{col:'#ef4444',lbl:'ADV. INFLUENCE'}].forEach((l,i)=>{
+    ctx.fillStyle=l.col;ctx.fillRect(6+i*80,H-14,8,8);
+    ctx.fillStyle='rgba(122,154,184,0.7)';ctx.fillText(l.lbl,18+i*80,H-6);
+  });
+}
+
+document.getElementById('effects-grid').innerHTML=EFFECTS_METRICS.map(e=>`
+  <div class="eff-card">
+    <div class="eff-label">${e.label.replace('\n','<br>')}</div>
+    <div class="eff-value" style="color:var(--accent)">${e.value}</div>
+    <div class="eff-trend ${e.trendCls}">${e.trendCls==='trend-up'?'▲':'▼'} ${e.trend} SINCE LAST CYCLE</div>
+  </div>`).join('');
+
+// ── PHASE 3: PCI ──────────────────────────────────────────────────
+let pciVal=72;
+function renderPCI(){
+  pciVal=Math.max(40,Math.min(92,pciVal+(Math.random()-.45)*2));
+  const v=Math.round(pciVal);
+  const col=v>70?'var(--green)':v>50?'var(--amber)':'var(--red)';
+  document.getElementById('pci-block').innerHTML=`
+    <div class="pci-header">
+      <div class="pci-title">OVERALL PUBLIC CONFIDENCE</div>
+      <div class="pci-val" style="color:${col}">${v}%</div>
+    </div>
+    <div class="pci-bar-outer"><div class="pci-bar-fill" style="width:${v}%;background:linear-gradient(90deg,${col}88,${col})"></div></div>
+    <div class="pci-segments">
+      <div class="pci-seg"><div class="pci-seg-val" style="color:var(--green)">${Math.round(v*0.4)}%</div><div class="pci-seg-lbl">INSTITUTIONAL<br>TRUST</div></div>
+      <div class="pci-seg"><div class="pci-seg-val" style="color:var(--accent)">${Math.round(v*0.35)}%</div><div class="pci-seg-lbl">MEDIA<br>CREDIBILITY</div></div>
+      <div class="pci-seg"><div class="pci-seg-val" style="color:var(--amber)">${Math.round(v*0.25)}%</div><div class="pci-seg-lbl">INFO<br>RESILIENCE</div></div>
+    </div>`;
+}
+renderPCI();setInterval(renderPCI,5000);
+setInterval(()=>{updateEffectsData();drawEffectsChart();},3000);
+
+// ── LIVE METRICS ─────────────────────────────────────────────────
+const TL_LEVELS=['MODERATE','MODERATE','HIGH','HIGH','HIGH','CRITICAL'];
+const TL_CLASSES=['tl-moderate','tl-moderate','tl-high','tl-high','tl-high','tl-critical'];
+const TL_SUBS=['MONITORING — BELOW THRESHOLD','WATCH POSTURE — ACTIVE','COORDINATED CAMPAIGN DETECTED','MULTI-VECTOR ACTIVITY CONFIRMED','ESCALATION IN PROGRESS','⚠ IMMEDIATE COMMANDER ACTION REQUIRED'];
+let tlIdx=2;
+function driftMetrics(){
+  const conf=80+Math.random()*10;
+  document.getElementById('conf-bar').style.width=conf.toFixed(1)+'%';
+  document.getElementById('conf-val').textContent=conf.toFixed(1)+'%';
+  document.getElementById('mc-threats').textContent=12+Math.round(Math.random()*6);
+  document.getElementById('mc-sources').textContent=340+Math.round(Math.random()*20);
+  document.getElementById('mc-accounts').textContent=(2800+Math.round(Math.random()*100)).toLocaleString();
+  if(Math.random()<.2){
+    tlIdx=Math.min(5,Math.max(0,tlIdx+(Math.random()<.4?1:-1)));
+    const el=document.getElementById('threat-level-val');
+    el.textContent=TL_LEVELS[tlIdx];el.className='tl-value '+TL_CLASSES[tlIdx];
+    document.getElementById('threat-sub').textContent=TL_SUBS[tlIdx];
+    const dot=document.getElementById('env-dot'),est=document.getElementById('env-status');
+    if(tlIdx>=4){dot.className='status-dot dot-red';est.style.color='var(--red)';est.textContent='CRITICAL';}
+    else if(tlIdx>=2){dot.className='status-dot dot-amber';est.style.color='var(--amber)';est.textContent='ELEVATED';}
+    else{dot.className='status-dot dot-green';est.style.color='var(--green)';est.textContent='NOMINAL';}
+  }
+}
+setInterval(driftMetrics,4000);driftMetrics();
+
+// ── TICKER ─────────────────────────────────────────────────────────
+const all=[...TICKER_ITEMS,...TICKER_ITEMS];
+document.getElementById('ticker-inner').innerHTML=all.map(t=>`<span class="ticker-item">${t}</span>`).join('');
+</script>
+</body>
+</html>
